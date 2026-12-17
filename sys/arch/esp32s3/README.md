@@ -8,7 +8,7 @@ and in Espressif's QEMU.
 DiscoBSD 2.7-current (SHRIKEFI)
 cpu: ESP32-S3 (Xtensa LX7), kernel in SRAM, call0 ABI
 phys mem  = 512 kbytes
-user mem  = 96 kbytes
+user mem  = 192 kbytes
 root size = 5120 kbytes
 swap size = 1024 kbytes
 2.11 BSD UNIX (shrikefi) (console)
@@ -17,7 +17,7 @@ login:
 
 ## Layout
 
-- `include/`: machparam.h (user data 0x3FCC0000, 192 KB; HZ 100; I-bus offset 0x6F0000), intr.h, frame.h, types.h, signal.h, elf_machdep.h.
+- `include/`: machparam.h (user data 0x3FCC0000, 192 KB, MAXMEM = the whole region; HZ 100; I-bus offset 0x6F0000), intr.h, frame.h, types.h, signal.h, elf_machdep.h.
 - `esp32s3/locore.S`: vectors (VECBASE), trap save and restore, `_start`, setjmp/longjmp/resume, icode.
 - `esp32s3/trap.c`: system calls (number in a8, arguments a2-a7, result a2/a3, error flag a9), the CCOMPARE0 tick, user faults to signals.
   A kernel fault is first dumped raw to the UART0 FIFO (EXCCAUSE, EPC1, EXCVADDR), then printed.

@@ -80,6 +80,7 @@
 #define USER_DATA_START         (0x3FCC0000)	/* D-bus view; code runs from the I-bus alias at +0x6F0000 */
 #define USER_DATA_SIZE          (192 * 1024)    /* 192kb for user RAM. */
 #define USER_DATA_END           (USER_DATA_START + USER_DATA_SIZE)
+#define MAXMEM                  USER_DATA_SIZE  /* memory per process: the whole user region */
 
 #define stacktop(siz)           (USER_DATA_END)
 #define stackbas(siz)           (USER_DATA_END-(siz))

@@ -162,7 +162,7 @@ exec_elf_check(struct exec_params *epp)
         epp->bss.vaddr = epp->data.vaddr + ph[0].p_filesz;
         epp->bss.len = ph[0].p_memsz - ph[0].p_filesz;
         epp->data.len = epp->bss.vaddr - epp->data.vaddr;
-#ifdef __xtensa__
+#if defined(__xtensa__) || defined(__riscv)
     } else if (epp->hdr.elf.e_phnum == 2 && ph[0].p_type == PT_LOAD && ph[1].p_type == PT_LOAD &&
                ph[0].p_vaddr - IRAM_OFFSET == (u_int)__user_data_start &&
                ph[1].p_vaddr == ph[0].p_vaddr - IRAM_OFFSET + ph[0].p_memsz) {
@@ -222,7 +222,7 @@ exec_elf_check(struct exec_params *epp)
     }
 
     exec_clear(epp);
-#ifdef __xtensa__
+#if defined(__xtensa__) || defined(__riscv)
     user_text_sync((u_int)epp->data.vaddr, epp->data.len);
 #endif
     exec_setupstack(epp->hdr.elf.e_entry, epp);

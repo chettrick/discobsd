@@ -1,6 +1,6 @@
 /*
  * bsdfetch -- system readings beside the BSD daemon, for 2.11BSD/DiscoBSD
- * on the ESP32-S3 (Vicharak Shrike-Fi). Standard calls only: sysctl,
+ * on the ESP32-S3 (Vicharak Shrike-Fi) and ESP32-C3. Standard calls only: sysctl,
  * statfs, utmp, time. Usage: bsdfetch [-p] (-p: no colour)
  */
 #include <sys/param.h>
@@ -134,7 +134,11 @@ main(int argc, char **argv)
 		    (long)sf.f_blocks * (sf.f_bsize / 512) / 2);
 		add("Disk /:  ", buf);
 	}
+	#ifdef __riscv
+	add("Board:   ", "ESP32-C3-MINI-1 (DevKitM-1)");
+#else
 	add("Board:   ", "Vicharak Shrike-Fi (ESP32-S3FN8)");
+#endif
 	p = getenv("SHELL");
 	add("Shell:   ", p ? p : "/bin/sh");
 	p = getenv("TERM");

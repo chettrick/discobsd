@@ -126,6 +126,14 @@ void exec_setupstack(unsigned entryaddr, struct exec_params *epp)
     u.u_frame->tf_a[4] = (int)envp;             /* a4 := envp */
     u.u_frame->tf_a[0] = 0;
     u.u_frame->tf_ps   = 0x20;                  /* PS.UM, intlevel 0 */
+#elif __riscv
+    u.u_frame->tf_sp = (int)(argp-4) & ~15;     /* ilp32: sp 16-byte aligned */
+    u.u_frame->tf_x[10] = epp->argc;            /* a0 := argc */
+    u.u_rval            = epp->argc;            /* a0 := argc via syscall() */
+    u.u_frame->tf_x[11] = (int)argp;            /* a1 := argp */
+    u.u_frame->tf_x[12] = (int)envp;            /* a2 := envp */
+    u.u_frame->tf_ra    = 0;
+    u.u_frame->tf_status = MSTATUS_MPIE;        /* U-mode, interrupts on */
 #else
 #error "set up top of stack for unknown architecture"
 #endif
@@ -472,6 +480,13 @@ void exec_clear(struct exec_params *epp)
         u.u_frame->tf_lcount = 0;
         u.u_frame->tf_lbeg = 0;
         u.u_frame->tf_lend = 0;
+    }
+#elif __riscv
+    {
+        int r;
+        for (r = 3; r < 32; r++)
+            if (r < 10 || r > 12)
+                u.u_frame->tf_x[r] = 0;
     }
 #else
 #error "clear trap frame registers for unknown architecture"

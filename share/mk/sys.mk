@@ -38,6 +38,8 @@ _LIBBSD_LIBS!=	if [ x"${_HOST_OSNAME}" = x"Linux" ] ; then \
 
 GCCPREFIX!=if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
 		echo "$${HOME}/.platformio/packages/toolchain-xtensa-esp-elf/bin/xtensa-esp32s3-elf" ; \
+	elif [ x"${MACHINE_ARCH}" = x"riscv" ] ; then \
+		echo "$${HOME}/.platformio/packages/toolchain-riscv32-esp/bin/riscv32-esp-elf" ; \
 	elif [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
 		if [ x"${_HOST_OSNAME}" = x"OpenBSD" ] ; then \
 			echo "/usr/local/bin/arm-none-eabi" ; \
@@ -64,6 +66,8 @@ GCCPREFIX!=if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
 
 CC!=	if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
 		echo "${GCCPREFIX}-gcc -std=gnu17 -mabi=call0 -mtext-section-literals -fno-jump-tables -nostdinc -I${TOPSRC}/include ${INCLUDES}" ; \
+	elif [ x"${MACHINE_ARCH}" = x"riscv" ] ; then \
+		echo "${GCCPREFIX}-gcc -std=gnu17 -march=rv32imc_zicsr_zifencei -mabi=ilp32 -mno-relax -msmall-data-limit=0 -nostdinc -I${TOPSRC}/include ${INCLUDES}" ; \
 	elif [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
 		echo "${GCCPREFIX}-gcc -mcpu=cortex-m4 -mabi=aapcs -mlittle-endian -mthumb -mfloat-abi=soft -nostdinc -I${TOPSRC}/include ${INCLUDES}" ; \
 	elif [ x"${MACHINE_ARCH}" = x"mips" ] ; then \
@@ -75,6 +79,8 @@ CC!=	if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
 # Enable mips16e instruction set by default
 COPTS!=if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
 		echo "-Os -fcommon -DNO_FLOAT -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types" ; \
+	elif [ x"${MACHINE_ARCH}" = x"riscv" ] ; then \
+		echo "-Os -fcommon -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types" ; \
 	elif [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
 		echo "-Os -fcommon" ; \
 	elif [ x"${MACHINE_ARCH}" = x"mips" ] ; then \
@@ -104,12 +110,14 @@ LDFLAGS=-N -nostartfiles -fno-dwarf2-cfi-asm \
 
 LIBS!=	if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
 		echo "-nodefaultlibs -lc" ; \
+	elif [ x"${MACHINE_ARCH}" = x"riscv" ] ; then \
+		echo "-nodefaultlibs -lc -lgcc -lc" ; \
 	else \
 		echo "-lc" ; \
 	fi
 LDLIBS=	${LIBS}
 
-OBJDUMP!=if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
+OBJDUMP!=if [ x"${MACHINE_ARCH}" = x"xtensa" ] || [ x"${MACHINE_ARCH}" = x"riscv" ] ; then \
 		echo "${GCCPREFIX}-objdump" ; \
 	elif [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
 		echo "${GCCPREFIX}-objdump -marm -M force-thumb" ; \
@@ -141,7 +149,7 @@ TAGSFILE=	tags
 #MANROFF=	nroff -man -h -Tascii
 MANROFF=	mandoc -Tascii -Ios="DiscoBSD ${OSREV}"
 
-ELF2AOUT!=if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
+ELF2AOUT!=if [ x"${MACHINE_ARCH}" = x"xtensa" ] || [ x"${MACHINE_ARCH}" = x"riscv" ] ; then \
 		echo "cp" ; \
 	else \
 		echo "${TOOLBINDIR}/elf2aout" ; \

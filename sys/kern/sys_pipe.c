@@ -299,6 +299,8 @@ pipe()
 #elif __thumb2__ || __thumb__
     /* Move a secondary return value to register $a2. */
     u.u_frame->tf_r1 = u.u_rval;
+#elif __xtensa__
+    u.u_frame->tf_a[3] = u.u_rval;
 #else
 #error "pipe return value for unknown architecture"
 #endif

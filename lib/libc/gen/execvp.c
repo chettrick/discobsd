@@ -7,13 +7,24 @@
 #include <unistd.h>
 #include <errno.h>
 #include <paths.h>
+#include <stdarg.h>
 
 static	char shell[] =	"/bin/sh";
 
 int
-execlp(const char *name, const char *argv, ...)
+execlp(const char *name, const char *arg, ...)
 {
-	return execvp (name, (char * const*) &argv);
+	const char *argv[64];
+	va_list ap;
+	int n = 0;
+
+	argv[n++] = arg;
+	va_start (ap, arg);
+	while (arg != 0 && n < 63 && (argv[n++] = va_arg (ap, const char *)) != 0)
+		continue;
+	va_end (ap);
+	argv[n] = 0;
+	return execvp (name, (char * const*) argv);
 }
 
 static char *

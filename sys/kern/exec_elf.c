@@ -162,6 +162,25 @@ exec_elf_check(struct exec_params *epp)
         epp->bss.vaddr = epp->data.vaddr + ph[0].p_filesz;
         epp->bss.len = ph[0].p_memsz - ph[0].p_filesz;
         epp->data.len = epp->bss.vaddr - epp->data.vaddr;
+#if defined(__xtensa__) || defined(__riscv)
+    } else if (epp->hdr.elf.e_phnum == 2 && ph[0].p_type == PT_LOAD && ph[1].p_type == PT_LOAD &&
+               ph[0].p_vaddr - IRAM_OFFSET == (u_int)__user_data_start &&
+               ph[1].p_vaddr == ph[0].p_vaddr - IRAM_OFFSET + ph[0].p_memsz) {
+        /*
+         * ESP32-S3: text is linked at the instruction-bus alias of user
+         * RAM, data right after it at data-bus addresses.  Load both
+         * through the data bus as one region.
+         */
+        ph[0].p_vaddr -= IRAM_OFFSET;
+        epp->data.vaddr = (caddr_t)ph[0].p_vaddr;
+        epp->bss.vaddr = (caddr_t)ph[1].p_vaddr + ph[1].p_filesz;
+        epp->bss.len = ph[1].p_memsz - ph[1].p_filesz;
+        epp->data.len = epp->bss.vaddr - epp->data.vaddr;
+        epp->heap.vaddr = epp->bss.vaddr + epp->bss.len;
+        epp->heap.len = 0;
+        epp->stack.len = SSIZE + epp->argbc + epp->envbc + (epp->argc+epp->envc+4)*NBPW;
+        epp->stack.vaddr = (caddr_t)__user_data_end - epp->stack.len;
+#endif
     } else {
         /*
          * At the current moment we don't handle anything else
@@ -196,13 +215,16 @@ exec_elf_check(struct exec_params *epp)
               || (epp->data.vaddr != NO_ADDR
                   && (caddr_t)ph[i].p_vaddr >= epp->data.vaddr
                   && (caddr_t)ph[i].p_vaddr + ph[i].p_filesz <= epp->data.vaddr + epp->data.len))
-            || ph[i].p_filesz >= ph[i].p_memsz || ph[i].p_filesz <= 0)
+            || ph[i].p_filesz > ph[i].p_memsz || ph[i].p_filesz <= 0)
                 return ENOEXEC;
 
         error = rdwri(UIO_READ, epp->ip, (caddr_t)ph[i].p_vaddr, ph[i].p_filesz, ph[i].p_offset, IO_UNIT, 0);
     }
 
     exec_clear(epp);
+#if defined(__xtensa__) || defined(__riscv)
+    user_text_sync((u_int)epp->data.vaddr, epp->data.len);
+#endif
     exec_setupstack(epp->hdr.elf.e_entry, epp);
 
     DEBUG("\texec_elf_check(): end\n");

@@ -1,0 +1,11 @@
+#ifndef _MACHINE_ELF_MACHDEP_H_
+#define _MACHINE_ELF_MACHDEP_H_
+#ifndef EM_RISCV
+#define EM_RISCV		243
+#endif
+#define	ELF32_MACHDEP_ENDIANNESS	ELFDATA2LSB
+#define	ELF32_MACHDEP_ID_CASES		case EM_RISCV: break;
+#define	ELF32_MACHDEP_ID		EM_RISCV
+#define	KERN_ELFSIZE			32
+#define	ARCH_ELFSIZE			32
+#endif

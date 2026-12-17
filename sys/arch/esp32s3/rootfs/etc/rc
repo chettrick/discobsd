@@ -1,0 +1,15 @@
+HOME=/; export HOME
+PATH=/sbin:/bin:/usr/sbin:/usr/bin; export PATH
+exec >/dev/console 2>&1
+if test "$1" != "autoboot"; then
+    echo
+    exit 0
+fi
+echo "Automatic boot in progress (ESP32-S3 flash root, no fsck)."
+hostname shrikefi
+echo -n "Starting daemons:"
+if [ -x /usr/sbin/update ]; then
+    /usr/sbin/update && echo -n " update"
+fi
+echo "."
+exit 0

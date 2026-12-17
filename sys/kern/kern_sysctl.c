@@ -279,10 +279,8 @@ hw_sysctl(int *name, u_int namelen, void *oldp, size_t *oldlenp,
 		return (sysctl_rdint(oldp, oldlenp, newp, ENDIAN));
 	case HW_PHYSMEM:
 		return (sysctl_rdlong(oldp, oldlenp, newp, physmem));
-#ifdef UCB_METER
-	case HW_USERMEM:
-		return (sysctl_rdlong(oldp, oldlenp, newp, freemem));
-#endif
+	case HW_USERMEM:		/* user memory per process (freemem is not kept up to date here) */
+		return (sysctl_rdlong(oldp, oldlenp, newp, (long)MAXMEM));
 	case HW_PAGESIZE:
 		return (sysctl_rdint(oldp, oldlenp, newp, DEV_BSIZE));
 	case HW_MACHINE_ARCH:

@@ -28,6 +28,9 @@ swapin (p)
 
     if (p->p_dsize) {
         swap (p->p_daddr, daddr, p->p_dsize, B_READ);
+#if defined(__xtensa__) || defined(__riscv)
+        user_text_sync(daddr, p->p_dsize);
+#endif
         mfree (swapmap, btod (p->p_dsize), p->p_daddr);
     }
     if (p->p_ssize) {

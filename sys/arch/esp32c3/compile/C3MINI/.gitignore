@@ -1,0 +1,10 @@
+*.o
+unix.elf
+unix.bin
+unix.map
+unix-app.bin
+vers.c
+unix-rom.bin
+.compileversion
+.oldversion
+machine

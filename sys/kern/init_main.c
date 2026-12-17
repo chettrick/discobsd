@@ -153,6 +153,9 @@ main(void)
 	p->p_ssize = 1024;			/* One kbyte of stack. */
 	p->p_saddr = (size_t)__user_data_end - 1024;
 	bcopy((caddr_t)icode, (caddr_t)__user_data_start, icodeend - icode);
+#if defined(__xtensa__) || defined(__riscv)
+	user_text_sync((u_int)__user_data_start, icodeend - icode);
+#endif
 
 	/* Start in single user mode, if asked. */
 	if (boothowto & RB_SINGLE) {

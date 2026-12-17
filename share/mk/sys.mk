@@ -1,8 +1,8 @@
 # Override the default port with:
 # $ make MACHINE=pic32 MACHINE_ARCH=mips
 #
-MACHINE=	stm32
-MACHINE_ARCH=	arm
+MACHINE?=	stm32
+MACHINE_ARCH?=	arm
 
 unix=		We run DiscoBSD.
 OSMAJOR=	2
@@ -36,7 +36,9 @@ _LIBBSD_LIBS!=	if [ x"${_HOST_OSNAME}" = x"Linux" ] ; then \
 			echo "" ; \
 		fi
 
-GCCPREFIX!=if [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
+GCCPREFIX!=if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
+		echo "$${HOME}/.platformio/packages/toolchain-xtensa-esp-elf/bin/xtensa-esp32s3-elf" ; \
+	elif [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
 		if [ x"${_HOST_OSNAME}" = x"OpenBSD" ] ; then \
 			echo "/usr/local/bin/arm-none-eabi" ; \
 		elif [ x"${_HOST_OSNAME}" = x"FreeBSD" ] ; then \
@@ -60,7 +62,9 @@ GCCPREFIX!=if [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
 		echo "/does/not/exist" ; \
 	fi
 
-CC!=	if [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
+CC!=	if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
+		echo "${GCCPREFIX}-gcc -std=gnu17 -mabi=call0 -mtext-section-literals -fno-jump-tables -nostdinc -I${TOPSRC}/include ${INCLUDES}" ; \
+	elif [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
 		echo "${GCCPREFIX}-gcc -mcpu=cortex-m4 -mabi=aapcs -mlittle-endian -mthumb -mfloat-abi=soft -nostdinc -I${TOPSRC}/include ${INCLUDES}" ; \
 	elif [ x"${MACHINE_ARCH}" = x"mips" ] ; then \
 		echo "${GCCPREFIX}-gcc -mips32r2 -EL -msoft-float -nostdinc -I${TOPSRC}/include ${INCLUDES}" ; \
@@ -69,7 +73,9 @@ CC!=	if [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
 	fi
 
 # Enable mips16e instruction set by default
-COPTS!=if [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
+COPTS!=if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
+		echo "-Os -fcommon -DNO_FLOAT -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types" ; \
+	elif [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
 		echo "-Os -fcommon" ; \
 	elif [ x"${MACHINE_ARCH}" = x"mips" ] ; then \
 		echo "-Os -fcommon -mips16" ; \
@@ -96,10 +102,16 @@ LDFLAGS=-N -nostartfiles -fno-dwarf2-cfi-asm \
 	-T${TOPSRC}/lib/elf32-${MACHINE_ARCH}.ld \
 	${TOPSRC}/lib/crt0.o -L${TOPSRC}/lib
 
-LIBS=	-lc
+LIBS!=	if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
+		echo "-nodefaultlibs -lc" ; \
+	else \
+		echo "-lc" ; \
+	fi
 LDLIBS=	${LIBS}
 
-OBJDUMP!=if [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
+OBJDUMP!=if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
+		echo "${GCCPREFIX}-objdump" ; \
+	elif [ x"${MACHINE_ARCH}" = x"arm" ] ; then \
 		echo "${GCCPREFIX}-objdump -marm -M force-thumb" ; \
 	elif [ x"${MACHINE_ARCH}" = x"mips" ] ; then \
 		echo "${GCCPREFIX}-objdump -mmips:isa32r2" ; \
@@ -129,7 +141,11 @@ TAGSFILE=	tags
 #MANROFF=	nroff -man -h -Tascii
 MANROFF=	mandoc -Tascii -Ios="DiscoBSD ${OSREV}"
 
-ELF2AOUT=	${TOOLBINDIR}/elf2aout
+ELF2AOUT!=if [ x"${MACHINE_ARCH}" = x"xtensa" ] ; then \
+		echo "cp" ; \
+	else \
+		echo "${TOOLBINDIR}/elf2aout" ; \
+	fi
 
 AOUT_AOUT=	${TOOLBINDIR}/aout
 AOUT_AR=	${TOOLBINDIR}/ar

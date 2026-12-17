@@ -118,6 +118,14 @@ void exec_setupstack(unsigned entryaddr, struct exec_params *epp)
 
     u.u_frame->tf_lr  = 0xffffffff;             /* lr, set -1 (reset value) */
     u.u_frame->tf_psr = 0x01000000;             /* psr, Thumb state bit set */
+#elif __xtensa__
+    u.u_frame->tf_sp = (int)(argp-4) & ~15;     /* call0: sp 16-byte aligned */
+    u.u_frame->tf_a[2] = epp->argc;             /* a2 := argc */
+    u.u_rval           = epp->argc;             /* a2 := argc via syscall() */
+    u.u_frame->tf_a[3] = (int)argp;             /* a3 := argp */
+    u.u_frame->tf_a[4] = (int)envp;             /* a4 := envp */
+    u.u_frame->tf_a[0] = 0;
+    u.u_frame->tf_ps   = 0x20;                  /* PS.UM, intlevel 0 */
 #else
 #error "set up top of stack for unknown architecture"
 #endif
@@ -455,6 +463,16 @@ void exec_clear(struct exec_params *epp)
     u.u_frame->tf_r9  = 0;              /* v6 */
     u.u_frame->tf_r10 = 0;              /* v7 */
     u.u_frame->tf_r11 = 0;              /* v8 */
+#elif __xtensa__
+    {
+        int r;
+        for (r = 5; r < 16; r++)
+            u.u_frame->tf_a[r] = 0;
+        u.u_frame->tf_sar = 0;
+        u.u_frame->tf_lcount = 0;
+        u.u_frame->tf_lbeg = 0;
+        u.u_frame->tf_lend = 0;
+    }
 #else
 #error "clear trap frame registers for unknown architecture"
 #endif

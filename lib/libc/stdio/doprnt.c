@@ -347,6 +347,7 @@ number:			if (sign) {
 				} while (--width > 0);
 			break;
 
+#ifndef NO_FLOAT
 		case 'e':
 		case 'E':
 		case 'f':
@@ -433,6 +434,12 @@ number:			if (sign) {
 				} while (--width > 0);
 			break;
 		}
+#else
+		case 'e': case 'E': case 'f': case 'F': case 'g': case 'G':
+			(void) va_arg (ap, double);
+			PUTC ('?');
+			break;
+#endif
 		default:
 			PUTC ('%');
 			if (lflag)

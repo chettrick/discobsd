@@ -1,0 +1,11 @@
+#ifndef _MACHINE_ELF_MACHDEP_H_
+#define _MACHINE_ELF_MACHDEP_H_
+#ifndef EM_XTENSA
+#define EM_XTENSA		94
+#endif
+#define	ELF32_MACHDEP_ENDIANNESS	ELFDATA2LSB
+#define	ELF32_MACHDEP_ID_CASES		case EM_XTENSA: break;
+#define	ELF32_MACHDEP_ID		EM_XTENSA
+#define	KERN_ELFSIZE			32
+#define	ARCH_ELFSIZE			32
+#endif

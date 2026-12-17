@@ -132,14 +132,14 @@ void puts(char *s, int flags, struct tty *ttyp)
 
 #define HION "\e[1m"
 #define HIOFF "\e[0m"
+/*
+ * Portable varargs: the old "&fmt + 1" trick does not work with
+ * register-passing ABIs such as Xtensa call0.
+ */
 static void
-prf (fmt, ap, flags, ttyp)
-    register char *fmt;
-    register u_int *ap;
-    int flags;
-    struct tty *ttyp;
+prf (char *fmt, __builtin_va_list *app, int flags, struct tty *ttyp)
 {
-#define va_arg(ap,type) *(type*) (void*) (ap++)
+#define va_arg(ap,type) __builtin_va_arg(*app, type)
 
     char *q, nbuf [sizeof(long) * 8 + 1];
     const char *s;
@@ -441,11 +441,21 @@ number:
 }
 
 static void
+prf_v (char *fmt, int flags, struct tty *ttyp, ...)
+{
+    __builtin_va_list ap;
+
+    __builtin_va_start(ap, ttyp);
+    prf(fmt, &ap, flags, ttyp);
+    __builtin_va_end(ap);
+}
+
+static void
 logpri (level)
     int level;
 {
     putchar ('<', TOLOG, (struct tty*) 0);
-    prf ("%u", &level, TOLOG, (struct tty*) 0);
+    prf_v ("%u", TOLOG, (struct tty*) 0, level);
     putchar ('>', TOLOG, (struct tty*) 0);
 }
 
@@ -470,7 +480,10 @@ logpri (level)
 void
 printf(char *fmt, ...)
 {
-    prf(fmt, &fmt + 1, TOCONS | TOLOG, (struct tty *)0);
+    __builtin_va_list ap;
+    __builtin_va_start(ap, fmt);
+    prf(fmt, &ap, TOCONS | TOLOG, (struct tty *)0);
+    __builtin_va_end(ap);
 }
 
 /*
@@ -505,8 +518,12 @@ uprintf (char *fmt, ...)
     if (tp == NULL)
         return;
 
-    if (ttycheckoutq (tp, 1))
-        prf (fmt, &fmt+1, TOTTY, tp);
+    if (ttycheckoutq (tp, 1)) {
+        __builtin_va_list ap;
+        __builtin_va_start(ap, fmt);
+        prf (fmt, &ap, TOTTY, tp);
+        __builtin_va_end(ap);
+    }
 }
 
 /*
@@ -525,7 +542,12 @@ tprintf (register struct tty *tp, char *fmt, ...)
         tp = &cnttys[0];
     if (ttycheckoutq (tp, 0) == 0)
         flags = TOLOG;
-    prf (fmt, &fmt + 1, flags, tp);
+    {
+        __builtin_va_list ap;
+        __builtin_va_start(ap, fmt);
+        prf (fmt, &ap, flags, tp);
+        __builtin_va_end(ap);
+    }
 #ifdef LOG_ENABLED
     logwakeup (logMSG);
 #endif
@@ -542,13 +564,21 @@ log (int level, char *fmt, ...)
 {
     register int s = splhigh();
 
+    __builtin_va_list ap;
+
     logpri(level);
-    prf(fmt, &fmt + 1, TOLOG, (struct tty *)0);
+    __builtin_va_start(ap, fmt);
+    prf(fmt, &ap, TOLOG, (struct tty *)0);
+    __builtin_va_end(ap);
     splx(s);
 #ifdef LOG_ENABLED
     if (! logisopen(logMSG))
 #endif
-        prf(fmt, &fmt + 1, TOCONS, (struct tty *)0);
+    {
+        __builtin_va_start(ap, fmt);
+        prf(fmt, &ap, TOCONS, (struct tty *)0);
+        __builtin_va_end(ap);
+    }
 #ifdef LOG_ENABLED
     logwakeup(logMSG);
 #endif

@@ -66,7 +66,44 @@ FSUTIL=/path/to/fsutil sys/arch/esp32c3/tools/mkroot.sh root.img
 
 ## Status
 
-Works: init, rc, getty, login, sh, multi-user, swap, ps, w/who/uptime, tail, about 25 utilities, bsdfetch; PMP
-isolation (pmptest 7/7).
-Missing: an RTC (the date is wrong), date/expr/grep and most of userland; starting a program takes about 2 s (swap to
-flash); flash wear levelling. Floating point is soft-float from libgcc, not yet checked with printf %f.
+Works: init, rc, getty, login, sh, multi-user, swap, ps, w/who/uptime, tail, date, grep, time, reboot, about 30
+utilities, bsdfetch; PMP isolation (pmptest 7/7); time of day kept across `reboot` (RTC timer).
+Missing: expr and most of userland; flash wear levelling. Floating point is soft-float from libgcc, not yet checked
+with printf %f.
+
+## Program start time and the flash
+
+Only one user process is in RAM at a time, so a shell command costs swap traffic: `fork` writes a copy of the shell,
+the shell is swapped out while the child runs, and swapped back in after it. On SPI NOR flash the cost is the 4 KB
+sector erase (about 45 ms each). `flstat` (sysctl `machdep.flash`) shows reads, writes, erases and their times.
+
+- Swap areas are rounded to 4 KB and start on a sector (`SWAPALIGN=4`), so the shell's unchanged text lands on
+  identical sectors and is skipped by the write-compare.
+- A sector that only needs 1 -> 0 bit changes is programmed without an erase.
+- Erase-ahead: a swap sector that needed an erase is erased again while the CPU is idle once it is free, so the
+  next swap-out only programs it (`flstat -e 0|1`).
+- Reads use FAST_READ at 40 MHz when a 64 KB read check at boot passes (`flstat -t`, `flstat -f 0|1`);
+  read-modify-write of a sector always reads at 20 MHz.
+- The tick counts SYSTIMER periods, so time does not fall behind while interrupts are off during an erase.
+
+Measured on the board (160 MHz, host-timed from sending the command to the next prompt, 1 s pause before each
+command as when typing; warm, median of the last three):
+
+| command | before | after |
+|---|---|---|
+| /bin/echo hi | 0.56 s | 0.25-0.47 s |
+| ls /bin | 0.65 s | 0.35 s |
+| ps | 0.66 s | 0.37 s |
+| date | - | 0.35 s |
+| grep root /etc/passwd | - | 0.50 s |
+
+Commands sent back to back (no idle time for erase-ahead) take about 0.5 s. Per `/bin/echo` the swap writes are
+about 120 KB; most of the remaining time is still sector erases.
+
+## Time of day
+
+The RTC timer runs from the RTC slow clock and keeps counting through software resets. RTC_CNTL_STORE1 holds the
+slow clock period (calibrated against the crystal at first boot), STORE2/3 the Unix time at RTC count 0, as in
+ESP-IDF. Setting the time (`date yymmddhhmm.ss`) updates them, and the kernel restores the time at boot. A power-on
+or EN-pin reset clears the RTC, so after that the time is the file system time until `date` is set again. Time is
+UTC (`/etc/localtime`); set TZ for another zone.

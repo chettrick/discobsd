@@ -40,11 +40,11 @@ setthetime (tv)
     time = *tv;
     lbolt = time.tv_usec / usechz;
     splx(s);
-#ifdef  notyet
+#ifdef  HAVE_RTC
     /*
      * if you have a time of day board, use it here
      */
-    resettodr();
+    { void rtc_resettodr(void); rtc_resettodr(); }
 #endif
 }
 

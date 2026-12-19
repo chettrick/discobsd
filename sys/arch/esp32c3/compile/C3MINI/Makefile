@@ -5,9 +5,10 @@ TC	?= $(HOME)/.platformio/packages/toolchain-riscv32-esp/bin/riscv32-esp-elf-
 CC	= $(TC)gcc
 SIZE	= $(TC)size
 ESPTOOL	?= $(HOME)/.platformio/packages/tool-esptool/esptool
+SWAPALIGN ?= 4
 ARCH	= -march=rv32imc_zicsr_zifencei -mabi=ilp32 -mno-relax
 PARAM	= -DC3MINI -DCONS_MAJOR=UART_MAJOR -DCONS_MINOR=0 -DCPU_KHZ=160000 -DBUS_KHZ=80000 \
-	  -DNBUF=10 -DNPROC=16 -DUCB_METER -DFL_ROOT_OFF=0x40000 -DFL_ROOT_KB=2560 -DFL_SWAP_KB=512 $(XPARAM)
+	  -DNBUF=10 -DNPROC=16 -DUCB_METER -DFL_ROOT_OFF=0x40000 -DFL_ROOT_KB=2560 -DFL_SWAP_KB=512 -DSWAPALIGN=$(SWAPALIGN) -DHAVE_RTC -DTIMEZONE=0 -DDST=0 $(XPARAM)
 CFLAGS	= -std=gnu17 $(ARCH) -Os -ffreestanding -fno-builtin -fcommon -msmall-data-limit=0 \
 	  -nostdinc -I. -I$S -I$A -I$A/esp32c3/include -I$A/esp32c3/dev \
 	  -DKERNEL $(PARAM) -Wall -Wno-unused -Wno-parentheses -Wno-implicit-function-declaration
@@ -18,7 +19,7 @@ KERN	= exec_aout exec_conf exec_elf exec_script exec_subr init_main init_sysent 
 	  ufs_alloc ufs_bio ufs_bmap ufs_dsort ufs_fio ufs_inode ufs_mount ufs_namei ufs_subr \
 	  ufs_syscalls ufs_syscalls2 vfs_vnops vm_sched vm_swap vm_swp
 DEV	= cons mem swap
-MD	= clock conf machdep sig_machdep sysctl trap
+MD	= clock conf machdep rtc sig_machdep sysctl trap
 MDDEV	= uart flash spiflash
 OBJS	= $(KERN:=.o) $(DEV:=.o) $(MD:=.o) $(MDDEV:=.o) locore.o ioconf.o swapunix.o
 

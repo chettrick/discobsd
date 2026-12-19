@@ -28,6 +28,7 @@
 #endif
 
 #include <machine/cpu.h>
+#include "spiflash.h"
 
 /*
  * Errno messages.
@@ -328,6 +329,41 @@ cpu_sysctl(int *name, u_int namelen, void *oldp, size_t *oldlenp, void *newp,
 
 
 
+
+	case CPU_FLASH: {
+		extern int fl_selftest(void);
+		int v, error;
+
+		if (namelen != 2)
+			return ENOTDIR;
+		switch (name[1]) {
+		case FLASH_STATS:
+			flstat.fast = spiflash_fast;
+			error = sysctl_rdstruct(oldp, oldlenp, 0, &flstat, sizeof flstat);
+			if (error == 0 && newp)
+				bzero(&flstat, sizeof flstat);
+			return error;
+		case FLASH_FAST:
+			v = spiflash_fast;
+			error = sysctl_int(oldp, oldlenp, newp, newlen, &v);
+			if (error == 0 && newp) {
+				if (v && fl_selftest() != 0)
+					return EIO;	/* fast reads not reliable here */
+				spiflash_fast = v ? 1 : 0;
+			}
+			return error;
+		case FLASH_PREERASE:
+			v = fl_preerase;
+			error = sysctl_int(oldp, oldlenp, newp, newlen, &v);
+			if (error == 0 && newp)
+				fl_preerase = v ? 1 : 0;
+			return error;
+		case FLASH_TEST:
+			v = fl_selftest();
+			return sysctl_rdint(oldp, oldlenp, newp, v);
+		}
+		return EOPNOTSUPP;
+	}
 
 	default:
 		return EOPNOTSUPP;

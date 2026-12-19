@@ -18,21 +18,30 @@
 #define U_ADDR		(1u << 30)
 #define U_MISO		(1u << 28)
 #define U_MOSI		(1u << 27)
+#define U_DUMMY		(1u << 29)
+
+int spiflash_fast;		/* reads: 0 = READ 0x03 at 20 MHz, 1 = FAST_READ 0x0B at 40 MHz */
 
 static void
 xfer(unsigned op, int addr, const unsigned char *out, unsigned outlen, unsigned char *in, unsigned inlen)
 {
 	unsigned u = U_COMMAND, i, w = 0;
+	int fast = (op == 0x0b);
 
 	while (CMD != 0)
 		;
 	CTRL = 0;
-	CLOCK = (3u << 16) | (1u << 8) | 3u;	/* 80/4 = 20 MHz */
+	if (fast)
+		CLOCK = (1u << 16) | (0u << 8) | 1u;	/* 80/2 = 40 MHz */
+	else
+		CLOCK = (3u << 16) | (1u << 8) | 3u;	/* 80/4 = 20 MHz */
 	USER2 = (7u << 28) | op;
 	if (addr >= 0) {
 		u |= U_ADDR;
-		USER1 = 23u << 26;
+		USER1 = (23u << 26) | (fast ? 7u : 0u);	/* 24 address bits, 8 dummy clocks for 0x0B */
 		ADDR = (unsigned)addr;
+		if (fast)
+			u |= U_DUMMY;
 	}
 	if (outlen) {
 		u |= U_MOSI;
@@ -70,16 +79,22 @@ wait_ready(void)
 }
 
 void
-spiflash_read(unsigned addr, void *buf, unsigned len)
+spiflash_read_mode(unsigned addr, void *buf, unsigned len, int fast)
 {
 	unsigned char *p = buf;
-	unsigned n;
+	unsigned n, op = fast ? 0x0b : 0x03;
 
 	while (len) {
 		n = len > 64 ? 64 : len;
-		xfer(0x03, (int)addr, 0, 0, p, n);
+		xfer(op, (int)addr, 0, 0, p, n);
 		addr += n; p += n; len -= n;
 	}
+}
+
+void
+spiflash_read(unsigned addr, void *buf, unsigned len)
+{
+	spiflash_read_mode(addr, buf, len, spiflash_fast);
 }
 
 void

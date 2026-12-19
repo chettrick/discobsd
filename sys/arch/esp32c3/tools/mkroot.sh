@@ -9,12 +9,18 @@ rm -rf $ST; mkdir -p $ST/bin $ST/sbin $ST/etc $ST/usr/sbin $ST/usr/libexec $ST/u
 for p in sh ls echo cat ps mkdir rm pwd stty sync df hostname cp mv ln kill test chmod sleep ed date expr; do
 	[ -f $SRC/bin/$p/$p ] && cp $SRC/bin/$p/$p $ST/bin/
 done
+[ -f $SRC/bin/date2/date ] && cp $SRC/bin/date2/date $ST/bin/
 cp $SRC/sbin/init/init $ST/sbin/
+[ -f $SRC/sbin/reboot/reboot ] && cp $SRC/sbin/reboot/reboot $ST/sbin/
 for p in getty; do [ -f $SRC/libexec/$p/$p ] && cp $SRC/libexec/$p/$p $ST/usr/libexec/ || true; done
-for p in login tail w who bsdfetch pmptest; do [ -f $SRC/usr.bin/$p/$p ] && cp $SRC/usr.bin/$p/$p $ST/usr/bin/ || true; done
+for p in login tail w who bsdfetch pmptest grep flstat time; do [ -f $SRC/usr.bin/$p/$p ] && cp $SRC/usr.bin/$p/$p $ST/usr/bin/ || true; done
 [ -f $ST/usr/bin/w ] && cp $ST/usr/bin/w $ST/usr/bin/uptime
 for p in update; do [ -f $SRC/usr.sbin/$p/$p ] && cp $SRC/usr.sbin/$p/$p $ST/usr/sbin/ || true; done
 cp $SRC/sys/arch/esp32c3/rootfs/etc/* $ST/etc/
+# strip the programs (debug info is only needed on the host); UTC as the default time zone
+STRIP=${STRIP:-$HOME/.platformio/packages/toolchain-riscv32-esp/bin/riscv32-esp-elf-strip}
+[ -x "$STRIP" ] && find $ST/bin $ST/sbin $ST/usr -type f -exec "$STRIP" {} + 2>/dev/null || true
+[ -f /usr/share/zoneinfo/UTC ] && cp /usr/share/zoneinfo/UTC $ST/etc/localtime || true
 M=${TMPDIR:-/tmp}/esp32s3-manifest
 {
 cat <<'H'
@@ -95,6 +101,7 @@ H
 (cd $ST && find bin sbin usr -type f | sort | sed 's|^|file /|')
 printf "default\nfilemode 0644\n"
 (cd $ST && find etc -type f | sort | sed 's|^|file /|')
+mkdir -p $ST/var/log && : > $ST/var/log/wtmp && echo "file /var/log/wtmp"
 } > $M
 rm -f $OUT
 $FSUTIL --new --size=${ROOTKB:-5120} --manifest=$M $OUT $ST

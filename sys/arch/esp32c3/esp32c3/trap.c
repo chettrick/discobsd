@@ -35,12 +35,39 @@ rawhex(u_int v)
 	}
 }
 
+/*
+ * Ticks are counted from the SYSTIMER counter, not from interrupts: while
+ * interrupts are off (a flash erase can take 50 ms or more) several periods
+ * pass but only one interrupt is taken.  Catch up so the time of day keeps
+ * pace with the crystal.
+ */
+#define	TICK_PERIOD	(16000000 / HZ)
+static u_int tick_last;
+static int tick_started;
+
 static void
 clockintr(struct trapframe *frame)
 {
+	u_int now, n;
+
 	SYSTIMER_INT_CLR = 1;		/* target 0 */
+	*(volatile u_int *)0x60023004 = 1u << 30;	/* UNIT0_OP: update */
+	while ((*(volatile u_int *)0x60023004 & (1u << 29)) == 0)
+		;
+	now = *(volatile u_int *)0x60023044;
+	if (!tick_started) {
+		tick_started = 1;
+		tick_last = now - TICK_PERIOD;
+	}
+	n = (now - tick_last) / TICK_PERIOD;
+	if (n == 0)
+		return;
+	if (n > 10 * HZ)		/* something odd: do not spin here */
+		n = 10 * HZ;
+	tick_last += n * TICK_PERIOD;
 	uart_poll();
-	hardclock((caddr_t)frame->tf_pc, frame->tf_status);
+	while (n--)
+		hardclock((caddr_t)frame->tf_pc, frame->tf_status);
 }
 
 void

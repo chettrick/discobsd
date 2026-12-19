@@ -15,6 +15,7 @@
 #include <sys/clist.h>
 #include <sys/callout.h>
 #include <sys/reboot.h>
+int fl_idle(void);
 #include <sys/msgbuf.h>
 #include <sys/namei.h>
 #include <sys/mount.h>
@@ -300,7 +301,8 @@ idle(void)
 {
 	noproc = 1;
 	int x = spl0();
-	__asm volatile ("wfi");
+	if (!fl_idle())			/* erase-ahead of free swap sectors */
+		__asm volatile ("wfi");
 	splx(x);
 }
 

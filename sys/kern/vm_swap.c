@@ -12,6 +12,17 @@
 #include <sys/vm.h>
 
 /*
+ * SWAPALIGN (in DEV_BSIZE blocks): round every swap area to this size so
+ * that, on a device with large erase sectors (SPI flash), a process image
+ * always starts on a sector boundary.  Unchanged parts (program text) then
+ * land on identical sector contents and need no erase when rewritten.
+ */
+#ifndef SWAPALIGN
+#define SWAPALIGN	1
+#endif
+#define swblks(n)	((btod(n) + SWAPALIGN - 1) / SWAPALIGN * SWAPALIGN)
+
+/*
  * Swap a process in.
  * Allocate data and possible text separately.  It would be better
  * to do largest first.  Text, data, and stack are allocated in
@@ -28,14 +39,17 @@ swapin (p)
 
     if (p->p_dsize) {
         swap (p->p_daddr, daddr, p->p_dsize, B_READ);
-        mfree (swapmap, btod (p->p_dsize), p->p_daddr);
+#if defined(__xtensa__) || defined(__riscv)
+        user_text_sync(daddr, p->p_dsize);
+#endif
+        mfree (swapmap, swblks (p->p_dsize), p->p_daddr);
     }
     if (p->p_ssize) {
         swap (p->p_saddr, saddr, p->p_ssize, B_READ);
-        mfree (swapmap, btod (p->p_ssize), p->p_saddr);
+        mfree (swapmap, swblks (p->p_ssize), p->p_saddr);
     }
     swap (p->p_addr, uaddr, USIZE, B_READ);
-    mfree (swapmap, btod (USIZE), p->p_addr);
+    mfree (swapmap, swblks (USIZE), p->p_addr);
 
     p->p_daddr = daddr;
     p->p_saddr = saddr;
@@ -71,8 +85,8 @@ swapout (p, freecore, odata, ostack)
         odata = p->p_dsize;
     if (ostack == (u_int) X_OLDSIZE)
         ostack = p->p_ssize;
-    if (malloc3 (swapmap, btod (p->p_dsize), btod (p->p_ssize),
-        btod (USIZE), a) == NULL)
+    if (malloc3 (swapmap, swblks (p->p_dsize), swblks (p->p_ssize),
+        swblks (USIZE), a) == NULL)
         panic ("out of swap space");
     p->p_flag |= SLOCK;
     if (odata) {

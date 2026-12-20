@@ -109,15 +109,26 @@ main(void)
 	mount[0].m_inodp = (struct inode *)1;	/* XXX */
 	mount_updname(fs, "/", "root", 1, 4);
 	time.tv_sec = fs->fs_time;
+#ifdef HAVE_RTC
+	{ void rtc_inittodr(void); rtc_inittodr(); }			/* the hardware clock, if it holds a time */
+#endif
 	boottime = time;
 
 	/* Find a swap file. */
+#ifdef SWAPALIGN
+	swapstart = SWAPALIGN;		/* keep swap areas sector aligned */
+#else
 	swapstart = 1;
+#endif
 	(*bdevsw[major(swapdev)].d_open)(swapdev, FREAD|FWRITE, S_IFBLK);
 	nswap = (*bdevsw[major(swapdev)].d_psize)(swapdev);
 	if (nswap <= 0)
 		panic("swap size");	/* don't want to panic, but what ? */
+#ifdef SWAPALIGN
+	mfree(swapmap, nswap - swapstart, swapstart);
+#else
 	mfree(swapmap, nswap, swapstart);
+#endif
 
 	printf("phys mem  = %u kbytes\n", physmem / 1024);
 	printf("user mem  = %u kbytes\n", MAXMEM / 1024);
@@ -153,6 +164,9 @@ main(void)
 	p->p_ssize = 1024;			/* One kbyte of stack. */
 	p->p_saddr = (size_t)__user_data_end - 1024;
 	bcopy((caddr_t)icode, (caddr_t)__user_data_start, icodeend - icode);
+#if defined(__xtensa__) || defined(__riscv)
+	user_text_sync((u_int)__user_data_start, icodeend - icode);
+#endif
 
 	/* Start in single user mode, if asked. */
 	if (boothowto & RB_SINGLE) {

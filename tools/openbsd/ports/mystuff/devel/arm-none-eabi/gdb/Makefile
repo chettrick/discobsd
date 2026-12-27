@@ -1,11 +1,12 @@
 COMMENT=	gdb for arm-none-eabi cross-development
 
 DISTNAME=	gdb-12.1
+REVISION=	0
 
 HOMEPAGE=	https://www.gnu.org/software/gdb/
 
 WANTLIB+=	${COMPILER_LIBCXX}
-WANTLIB+=	c curses expat m pthread
+WANTLIB+=	c curses expat m pthread z
 
 SITES=		${SITE_GNU:=gdb/}
 DIST_SUBDIR=	gdb

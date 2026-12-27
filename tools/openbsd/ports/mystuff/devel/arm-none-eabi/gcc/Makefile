@@ -1,12 +1,9 @@
-BROKEN-powerpc64 = fails to apply patches/vecstep-*
-BROKEN-arm =	spins CPU more than 12h building gcc-12.2.0/libgcc/libgcc2.c
-
 COMMENT=	gcc for ${CONFIG} cross-development
 
 VERSION=	12.2.0
 DISTNAME=	gcc-${VERSION}
 PKGNAME=	${CONFIG}-gcc-${VERSION}
-REVISION=	2
+REVISION=	3
 
 USE_NOEXECONLY=	Yes
 
@@ -31,10 +28,6 @@ DIST_SUBDIR=	gcc
 COMPILER =	base-clang ports-gcc base-gcc
 
 SITES=		${SITE_GCC:=releases/gcc-$(VERSION)/}
-
-.if ${MACHINE_ARCH} == "powerpc64"
-PATCH_LIST =	patch-* vecstep-*
-.endif
 
 BUILD_DEPENDS+=	devel/bison		\
 		${RUN_DEPENDS}

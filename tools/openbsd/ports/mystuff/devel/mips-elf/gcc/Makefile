@@ -3,8 +3,7 @@ COMMENT=	gcc for ${CONFIG} cross-development
 VERSION=	12.2.0
 DISTNAME=	gcc-${VERSION}
 PKGNAME=	${CONFIG}-gcc-${VERSION}
-
-SHARED_LIBS+=	lto_plugin                0.0 # 0.0
+REVISION=	0
 
 SUBST_VARS+=	VERSION
 
